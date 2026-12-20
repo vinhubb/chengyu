@@ -110,6 +110,306 @@ ${tree(793,241,.54,c)+tree(932,237,.74,'#368e72')+tree(990,246,.6,c)+tree(1034,2
 ${tree(29,491,1.12,c)+tree(1084,478,1.28,c)}
 ${times(87,i=>`<g transform="translate(${i*127%1100} ${454+i*23%70})"><path d="M0 0l-6-9 7 5 4-12v17" fill="#449e60"/><circle cy="-10" r="${2+i%5}" fill="${pick([c,'#fffde1','#ffdf67'],i)}"/></g>`)}
 </svg>`}
+// 按每题的词义列出能接受的拼法。只认表内的写法，不根据字相同或能交换两半推断。
+// 核对时参考《成语典》、汉典和 chinese-xinhua。部分写法只见于旧文，不作为提示推荐。
+const otherOrders={
+  春回大地:['大地回春','大地春回'],
+  柳绿花红:['花红柳绿'],
+  莺歌燕舞:['燕舞莺歌'],
+  鸟语花香:['花香鸟语'],
+  山清水秀:['水秀山清'],
+  青山绿水:['绿水青山'],
+  和风细雨:['细雨和风'],
+  风和日丽:['日丽风和','和风丽日'],
+  五光十色:['十色五光','十光五色'],
+  三心二意:['二意三心','二心三意'],
+  四面八方:['八方四面','四方八面'],
+  千千万万:['万万千千'],
+  眉开眼笑:['开眉笑眼'],
+  欢天喜地:['喜地欢天'],
+  目瞪口呆:['口呆目瞪'],
+  手舞足蹈:['足蹈手舞'],
+  手忙脚乱:['脚忙手乱'],
+  摇头摆尾:['摆尾摇头'],
+  一字一句:['一句一字'],
+  争先恐后:['恐后争先'],
+  千家万户:['万户千家'],
+  日积月累:['日累月积'],
+  一日三秋:['三秋一日'],
+  天长地久:['地久天长','天地长久'],
+  远近闻名:['闻名远近'],
+  一片漆黑:['漆黑一片'],
+  万家灯火:['灯火万家'],
+  又说又笑:['又笑又说'],
+  一帆风顺:['一帆顺风'],
+  一五一十:['一十一五'],
+  三三两两:['两两三三'],
+  千言万语:['万语千言','千语万言'],
+  万水千山:['千山万水','千水万山'],
+  千山万水:['万水千山','千水万山'],
+  千山万壑:['万壑千山'],
+  四通八达:['八达四通'],
+  欢声笑语:['笑语欢声'],
+  一言不发:['不发一言'],
+  花好月圆:['月圆花好'],
+  日新月异:['月异日新','日异月新'],
+  狐假虎威:['虎威狐假'],
+  刻舟求剑:['求剑刻舟'],
+  守株待兔:['待兔守株'],
+  掩耳盗铃:['盗铃掩耳'],
+  龙飞凤舞:['凤舞龙飞'],
+  鸡鸣狗吠:['狗吠鸡鸣'],
+  狼吞虎咽:['虎咽狼吞'],
+  电闪雷鸣:['雷鸣电闪'],
+  风平浪静:['浪静风平','风静浪平'],
+  山穷水尽:['水尽山穷','水穷山尽'],
+  柳暗花明:['花明柳暗'],
+  花红柳绿:['柳绿花红'],
+  名胜古迹:['古迹名胜'],
+  闻名中外:['中外闻名'],
+  五湖四海:['四海五湖'],
+  人山人海:['人海人山'],
+  垂头丧气:['丧气垂头'],
+  得意洋洋:['洋洋得意'],
+  半信半疑:['半疑半信'],
+  齐心协力:['协力齐心'],
+  无忧无虑:['无虑无忧'],
+  千奇百怪:['百怪千奇'],
+  蒙蒙细雨:['细雨蒙蒙'],
+  晴空万里:['万里晴空'],
+  春色满园:['满园春色'],
+  生机勃勃:['勃勃生机'],
+  枝繁叶茂:['叶茂枝繁','枝叶繁茂'],
+  秀丽神奇:['神奇秀丽'],
+  筋疲力尽:['力尽筋疲'],
+  眉飞色舞:['色舞眉飞','色飞眉舞'],
+  牛刀小试:['小试牛刀'],
+  龙争虎斗:['虎斗龙争'],
+  打草惊蛇:['惊蛇打草','打草蛇惊'],
+  马到成功:['马到功成'],
+  鸟尽弓藏:['弓藏鸟尽'],
+  心服口服:['口服心服'],
+  倾盆大雨:['大雨倾盆'],
+  狂风暴雨:['暴雨狂风'],
+  风吹雨打:['雨打风吹'],
+  天高云淡:['云淡天高'],
+  秋风习习:['习习秋风'],
+  果实累累:['累累果实'],
+  金碧辉煌:['辉煌金碧'],
+  争奇斗艳:['斗艳争奇'],
+  花团锦簇:['锦簇花团','锦团花簇','团花簇锦','簇锦团花'],
+  张牙舞爪:['舞爪张牙'],
+  提心吊胆:['吊胆提心'],
+  面红耳赤:['耳红面赤'],
+  眼疾手快:['手疾眼快'],
+  百发百中:['百中百发'],
+  七手八脚:['七脚八手'],
+  七嘴八舌:['七舌八嘴'],
+  千变万化:['万化千变'],
+  南辕北辙:['北辙南辕','北辕南辙'],
+  杯弓蛇影:['蛇影杯弓','弓影杯蛇','杯蛇弓影','杯影蛇弓'],
+  邯郸学步:['学步邯郸'],
+  勤学好问:['好问勤学'],
+  废寝忘食:['忘寝废食'],
+  一知半解:['半解一知'],
+  和睦相处:['相处和睦'],
+  谦虚谨慎:['谨慎谦虚'],
+  秋雨绵绵:['绵绵秋雨'],
+  百依百顺:['百顺百依'],
+  又松又软:['又软又松'],
+  风尘仆仆:['仆仆风尘'],
+  闻名遐迩:['遐迩闻名','名闻遐迩'],
+  小心翼翼:['翼翼小心'],
+  蹑手蹑脚:['蹑脚蹑手'],
+  一声不吭:['不吭一声'],
+  春光明媚:['明媚春光'],
+  烈日炎炎:['炎炎烈日'],
+  寒来暑往:['暑往寒来','暑来寒往','寒往暑来'],
+  白雪皑皑:['皑皑白雪'],
+  世界闻名:['闻名世界'],
+  古色古香:['古香古色'],
+  车水马龙:['马龙车水'],
+  开天辟地:['天开地辟'],
+  腾云驾雾:['驾雾腾云'],
+  神机妙算:['妙算神机'],
+  三头六臂:['六臂三头'],
+  山崩地裂:['地裂山崩'],
+  呼风唤雨:['唤雨呼风'],
+  悬梁刺股:['刺股悬梁'],
+  程门立雪:['立雪程门'],
+  眉清目秀:['目秀眉清','眉目清秀','清眉秀目'],
+  亭亭玉立:['玉立亭亭'],
+  鹤发童颜:['童颜鹤发'],
+  威风凛凛:['凛凛威风'],
+  左顾右盼:['右盼左顾'],
+  心惊胆战:['胆战心惊','胆惊心战'],
+  面如土色:['面色如土'],
+  神通广大:['广大神通'],
+  三顾茅庐:['茅庐三顾'],
+  响亮清脆:['清脆响亮'],
+  文质彬彬:['彬彬文质'],
+  忠心耿耿:['耿耿忠心'],
+  沉着冷静:['冷静沉着'],
+  光明磊落:['磊落光明'],
+  奋不顾身:['奋身不顾'],
+  顶天立地:['立地顶天'],
+  四面楚歌:['楚歌四面'],
+  调虎离山:['离山调虎'],
+  百步穿杨:['穿杨百步'],
+  风和日暖:['日暖风和','日和风暖'],
+  烟雨蒙蒙:['蒙蒙烟雨'],
+  风餐露宿:['露宿风餐','餐风露宿','餐风宿露','露餐风宿'],
+  风调雨顺:['雨顺风调','风雨调顺'],
+  一目十行:['十行一目'],
+  如醉如痴:['如痴如醉'],
+  千篇一律:['一律千篇'],
+  牵肠挂肚:['挂肚牵肠'],
+  理直气壮:['气壮理直'],
+  同心协力:['协力同心','协心同力'],
+  摩拳擦掌:['擦掌摩拳'],
+  不动声色:['声色不动'],
+  心惊肉跳:['肉跳心惊'],
+  天衣无缝:['无缝天衣'],
+  国泰民安:['民安国泰'],
+  安居乐业:['乐业安居'],
+  丰衣足食:['足食丰衣','衣丰食足'],
+  流离失所:['失所流离'],
+  生灵涂炭:['涂炭生灵'],
+  神采奕奕:['奕奕神采'],
+  虎背熊腰:['熊腰虎背'],
+  手疾眼快:['眼疾手快'],
+  烟波浩渺:['浩渺烟波'],
+  碧波万顷:['万顷碧波'],
+  应接不暇:['不暇应接'],
+  心旷神怡:['神怡心旷','心怡神旷'],
+  半夜三更:['三更半夜'],
+  无穷无尽:['无尽无穷'],
+  富丽堂皇:['堂皇富丽'],
+  心安理得:['理得心安'],
+  一字千金:['千金一字'],
+  字斟句酌:['句斟字酌'],
+  独具匠心:['匠心独具'],
+  茅塞顿开:['顿开茅塞'],
+  朝思暮想:['暮想朝思'],
+  天涯海角:['海角天涯','海涯天角'],
+  背井离乡:['离乡背井','背乡离井'],
+  落叶归根:['叶落归根'],
+  口是心非:['心非口是'],
+  心直口快:['口快心直','口直心快'],
+  心驰神往:['心往神驰'],
+  斩钉截铁:['截铁斩钉'],
+  粉身碎骨:['碎骨粉身','粉骨碎身','碎身粉骨'],
+  昂首挺胸:['挺胸昂首'],
+  惊天动地:['动地惊天'],
+  排山倒海:['倒海排山'],
+  千钧一发:['一发千钧'],
+  虎视眈眈:['眈眈虎视'],
+  汹涌澎湃:['澎湃汹涌'],
+  高山流水:['流水高山'],
+  行云流水:['流水行云'],
+  惟妙惟肖:['惟肖惟妙'],
+  妙笔生花:['生花妙笔'],
+  心平气和:['气和心平','心和气平'],
+  司空见惯:['见惯司空','司空惯见'],
+  悬崖峭壁:['峭壁悬崖'],
+  鞠躬尽瘁:['尽瘁鞠躬'],
+  语重心长:['语长心重'],
+  无怨无悔:['无悔无怨'],
+  高瞻远瞩:['远瞩高瞻'],
+  气壮山河:['气壮河山'],
+  忘恩负义:['负义忘恩','负恩忘义'],
+  流光溢彩:['溢彩流光'],
+  标新立异:['立异标新'],
+  卧薪尝胆:['尝胆卧薪'],
+  一鸣惊人:['惊人一鸣'],
+  老马识途:['识途老马'],
+  破釜沉舟:['沉舟破釜'],
+  望梅止渴:['止渴望梅'],
+  七擒七纵:['七纵七擒'],
+  温故知新:['知新温故'],
+  举一反三:['一举三反'],
+  融会贯通:['贯通融会'],
+  买椟还珠:['还珠买椟'],
+  画饼充饥:['充饥画饼'],
+  螳臂当车:['当车螳臂'],
+  生龙活虎:['活虎生龙'],
+  鹤立鸡群:['鸡群鹤立'],
+  蛛丝马迹:['马迹蛛丝'],
+  水滴石穿:['滴水穿石'],
+  一言九鼎:['九鼎一言'],
+  海阔天空:['天空海阔'],
+  风驰电掣:['电掣风驰','驰风掣电'],
+  雷厉风行:['风行雷厉'],
+  春风化雨:['化雨春风'],
+  乘风破浪:['破浪乘风'],
+  大展宏图:['宏图大展'],
+  鹏程万里:['万里鹏程'],
+  自强不息:['不息自强'],
+  言传身教:['身教言传']
+};
+// 小学生常用的另一种说法可在卡片和提示中展示。例句、拼音和录音仍与卡片标题对应。
+const showOrders=new Set('春回大地 柳绿花红 花红柳绿 鸟语花香 青山绿水 和风细雨 天长地久 千山万水 万水千山 千言万语 电闪雷鸣 得意洋洋 眼疾手快 手疾眼快 春色满园 牛刀小试 倾盆大雨 心惊胆战 半夜三更 天涯海角 背井离乡 落叶归根 水滴石穿 鹤发童颜 如醉如痴 惟妙惟肖'.split(' '));
+const acceptsOrder=(w,answer)=>answer===w||!!otherOrders[w]?.includes(answer);
+function correct(q){
+  const w=words[q.id][0];
+  // 只有拼字题让孩子自由安排字序。补字、例句、听音等按题面指定的形式作答。
+  return q.t===4?acceptsOrder(w,q.ans):q.ans===w;
+}
+function reversedWord(w){return w.slice(2)+w.slice(0,2)}
+function canReverse(w){return w.length===4&&acceptsOrder(w,reversedWord(w))}
+const puzzleWords=new Set([...words.map(row=>row[0]),...Object.values(otherOrders).flat()]);
+function shuffledLetters(w){
+  let a=shuffle([...w]);
+  if(!acceptsOrder(w,a.join('')))return a;
+  // 不把任一正确答案原样摆在题面上，重复字也要检查。
+  for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){
+    let b=a.slice();[b[i],b[j]]=[b[j],b[i]];
+    if(!acceptsOrder(w,b.join('')))return b;
+  }
+  return a;
+}
+function orderHint(q,w){
+  const prefix=q.sel.map(i=>q.a[i]).join('');
+  const possible=[w,...(otherOrders[w]||[])].filter(v=>v.startsWith(prefix));
+  if(!possible.length)return '先撤回一步，再试试别的顺序';
+  const common=possible.filter(v=>v===w||showOrders.has(w)&&v===otherOrders[w][0]);
+  const next=[...new Set((common.length?common:possible.slice(0,1)).map(v=>'「'+v[prefix.length]+'」'))];
+  return (prefix?'下一个字可以选':'可以先选')+next.join('或');
+}
+function praise(q,good){
+  const w=words[q.id][0];
+  if(q.ans!==w){
+    if(showOrders.has(w)&&otherOrders[w][0]===q.ans)return '「'+q.ans+'」和「'+w+'」都对！';
+    return '你拼的「'+q.ans+'」也对！这次我们学的是「'+w+'」。';
+  }
+  return pick(['真棒，图鉴点亮了！','太厉害了，继续加油！','答对啦！','小墨为你鼓掌！'],good);
+}
+// 老版本保留了未退出关卡的原始答案。只修正其中能确认的误判，不动没有答题记录的历史错题。
+function restoreProgress(x){
+  const data={...defaults(),...x};
+  for(const r of Object.values(data.runs)){
+    const fixed=r.q.filter(q=>q.t===4&&q.ans!==words[q.id][0]&&correct(q));
+    if(!fixed.length||r.good===r.q.filter(correct).length)continue;
+    for(const {id} of fixed){
+      data.won[id]=1;
+      const err=data.err[id];
+      if(err?.t===4&&--err.n<=0)delete data.err[id];
+    }
+    r.good=r.combo=r.max=0;
+    for(const q of r.q){
+      if(q.ans===null)break;
+      if(correct(q)){r.good++;r.combo++;r.max=Math.max(r.max,r.combo)}
+      else r.combo=0;
+    }
+    data.top=Math.max(data.top,r.max);
+    if(r.i===r.q.length&&r.l>=0){
+      r.n=Math.max(0,r.good-5);
+      if(r.n)data.stars[r.l]=Math.max(data.stars[r.l]||0,r.n);
+    }
+  }
+  return data;
+}
+
 const defaults=()=>({v:1,g:0,l:0,stars:{},won:{},err:{},fav:{},runs:{},sound:true,autoRead:true,pet:0,total:0,top:0,last:null,day:'',days:0});
 let s=defaults(),page='map',search='',filter=-1,subset='',limit=24,active='',mode=-1,toastTimer,ac;
 function save(){try{localStorage.setItem(key,JSON.stringify(s));$('#warn').innerHTML=''}catch{$('#warn').innerHTML='<div class="savewarn">浏览器不允许存档，请在设置里导出进度。</div>'}}
@@ -119,6 +419,7 @@ const num=(n,max=1e8)=>Number.isInteger(n)&&n>=0&&n<=max,has=(map,f)=>map&&typeo
 if(!x||x.v!==1||!num(x.g,6)||!num(x.l,99)||grade(x.l)!==x.g||!num(x.pet,8)||typeof x.sound!=='boolean'||('autoRead' in x&&typeof x.autoRead!=='boolean')||!num(x.days)||!num(x.total)||!num(x.top,8)||typeof x.day!=='string'||x.day.length>20)return false;
 if(!has(x.stars,(k,v)=>idx(k,100)&&[1,2,3].includes(v))||!['fav','won'].every(a=>has(x[a],(k,v)=>idx(k,800)&&v===1))||!has(x.err,(k,v)=>idx(k,800)&&num(v.t,5)&&num(v.n)&&num(v.ok,2)))return false;
 if(x.match){let {ids,right,done,left,wrong,g}=x.match;if(!num(g,6)||!num(wrong)||!ary(ids,5,word)||ids.length!==5||!ary(right,5,i=>ids.includes(i))||!ary(done,5,i=>ids.includes(i))||new Set(ids).size!==5||new Set(right).size!==5||left!==null&&!ids.includes(left))return false}
+if(x.match?.fromRight!==undefined&&(typeof x.match.fromRight!=='boolean'||x.match.fromRight&&(x.match.left===null||!canReverse(words[x.match.left][0]))))return false;
 if(x.pairs!=null&&!num(x.pairs))return false;
 if(x.last!==null&&(typeof x.last!=='string'||!Object.prototype.hasOwnProperty.call(x.runs,x.last)))return false;
 return has(x.runs,(k,r)=>{
@@ -130,7 +431,7 @@ let w=words[q.id][0];
 if(!num(q.p,w.length-1)||!ary(q.a,5,v=>typeof v==='string'&&/^[一-龥]{1,5}$/.test(v))||!ary(q.sel,5,i=>num(i,q.a.length-1))||q.ans!==null&&(typeof q.ans!=='string'||!/^[一-龥]{4,5}$/.test(q.ans)))return false;
 return q.t===4?q.a.slice().sort().join('')===[...w].sort().join(''):q.a.length===4&&q.a.includes(q.t===1?w[q.p]:w)})&&r.q.length>0})
 }catch{return false}}
-try{let x=JSON.parse(localStorage.getItem(key));if(valid(x))s={...defaults(),...x}}catch{}
+try{let x=JSON.parse(localStorage.getItem(key));if(valid(x))s=restoreProgress(x)}catch{}
 function msg(t){let el=$('#live');el.className='toast';el.textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.className='';el.textContent=''},2400)}
 const score=()=>sum(Object.values(s.stars)),count=a=>Object.keys(a).length,errors=()=>Object.keys(s.err).map(Number).filter(id=>s.err[id].ok<2);
 // 提示音和语音共用同一时钟，讲解从提示音结束后开始。
@@ -457,7 +758,7 @@ const stories={"坐井观天":"青蛙住在井底，看见的天只有井口那�
 function detail(id){
 let [w,img,m,n,o,t,e,py]=words[id];
 return `<div class="detail"><div class="center"><h1>${w}</h1><button class="soft" aria-label="朗读成语" onclick="speakCard(this,${id},'w')">${ic(5)}</button><button class="plain" id="fav" aria-label="收藏" onclick="favorite(${id},this)">${s.fav[id]?'♥':'♡'}</button></div><div class="sound">${py}</div><div style="text-align:center"><small>${phrases.has(w)?'常用词语':'成语积累'} · ${grades[gof(id)]}</small></div>${pic(id)}
-<div class="info"><p><b>什么意思</b><span>${m}。</span></p><p><b>什么时候用</b><span>${t}。</span></p><p><b>举个例子</b><span>${e.replace(w,'<strong style="color:#117965">'+w+'</strong>')}</span></p><div class="pairs"><span>${pair(n,'近义词')}</span><span>${pair(o,'反义词')}</span></div></div>
+<div class="info">${showOrders.has(w)&&!n.includes(otherOrders[w][0])?`<p><b>也可以说</b><span>${otherOrders[w][0]}</span></p>`:''}<p><b>什么意思</b><span>${m}。</span></p><p><b>什么时候用</b><span>${t}。</span></p><p><b>举个例子</b><span>${e.replace(w,'<strong style="color:#117965">'+w+'</strong>')}</span></p><div class="pairs"><span>${pair(n,'近义词')}</span><span>${pair(o,'反义词')}</span></div></div>
 ${stories[w]? `<details class="story"><summary>📖　小墨故事屋　·　听听来历</summary><p>${stories[w]}</p><button class="soft" onclick="speakCard(this,${id},'s')">${ic(5)} 听故事</button></details>`:''}
 <button class="soft wide" data-explain onclick="speakCard(this,${id},'d')">${ic(5)}　听小墨讲解</button></div>`}
 dialog.addEventListener('close',()=>{
@@ -475,8 +776,8 @@ function study(l){deck=range(8).map(i=>l*8+i);showCard(deck[0])}
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function question(id,t){
 let [w,img,m,n,o,sit,e,py]=words[id],p=Math.floor(Math.random()*w.length),a;
-if(t===1){a=shuffle([w[p],...shuffle([...new Set('山水天风春云龙虎鸟星日月火气声色心手目花草生光笑雨书画高明开有成定地里外同五七大小金木海人飞鱼千万四美石夜行')].filter(x=>!w.includes(x)&&!words.some(([v])=>v===w.slice(0,p)+x+w.slice(p+1)))).slice(0,3)])}
-else if(t===4){a=shuffle([...w]);if(a.join('')===w)a.push(a.shift())}
+if(t===1){a=shuffle([w[p],...shuffle([...new Set('山水天风春云龙虎鸟星日月火气声色心手目花草生光笑雨书画高明开有成定地里外同五七大小金木海人飞鱼千万四美石夜行')].filter(x=>!w.includes(x)&&!puzzleWords.has(w.slice(0,p)+x+w.slice(p+1)))).slice(0,3)])}
+else if(t===4)a=shuffledLetters(w);
 else{
 let bank=shuffle(words.map((_,i)=>i).filter(i=>gof(i)===gof(id)&&Math.floor(i/8)!==Math.floor(id/8)));
 let opts=[w];
@@ -495,15 +796,15 @@ function today(){return new Date().toLocaleDateString('sv-SE')}
 function daily(){active='daily';s.runs.daily??=newRun(-2,shuffle(range(s.g===6?80:120)).slice(0,5).map(i=>s.g*120+i));s.last=active;s.matchOpen=false;save();go('quiz')}
 function quiz(narrate=false){
 let r=s.runs[active];if(!r)return go('map');if(r.i===r.q.length)return result(r);
-let q=r.q[r.i],{id,t,a,p,sel,ans}=q,[w,img,m,n,o,sit,e,py]=words[id],right=ans===w,done=ans!==null;
+let q=r.q[r.i],{id,t,a,p,sel,ans}=q,[w,img,m,n,o,sit,e,py]=words[id],right=correct(q),done=ans!==null;
 let prompt=['看图和提示，猜猜是哪个词？','少了哪个字？','这句话说的是哪个词？','把哪个词放进句子里？','按顺序点字，拼出词语','听读音，选出正确的词'][t];
 let pre=`<div class="page"><div class="row"><button class="plain" onclick="go('${r.l===-1?'review':'map'}')">‹ 暂停</button><b>${runName(r)}</b><span class="pill">${r.combo>=2?'🔥 '+r.combo+' 连对':'✓ '+r.good+' 题'}</span></div>${readRail(100*(r.i+Number(done))/r.q.length)}`;
 let next=`<button onclick="nextQ()" class="go wide" style="margin-top:16px">${r.i+1===r.q.length?'查看成绩':'下一题'}　➜</button>`;
-if(done){main.innerHTML=pre+`<div class="card"><div class="feedback ${right?'':'oops'}">${right?pick(['真棒，图鉴点亮了！','太厉害了，继续加油！','答对啦！','小墨为你鼓掌！'],r.good):'再学一次就会啦！你选了「'+ans+'」，已记入错题本。'}　${s.err[id]?.ok===2?'已掌握 ✓':s.err[id]?'复习 '+s.err[id].ok+'/2':''}</div>${detail(id)}${next}</div></div>`;if(narrate)readCurrent();return}
+if(done){main.innerHTML=pre+`<div class="card"><div class="feedback ${right?'':'oops'}">${right?praise(q,r.good):'再学一次就会啦！你选了「'+ans+'」，已记入错题本。'}　${s.err[id]?.ok===2?'已掌握 ✓':s.err[id]?'复习 '+s.err[id].ok+'/2':''}</div>${detail(id)}${next}</div></div>`;if(narrate)readCurrent();return}
 let content=[()=>pic(id)+`<div class="ask">${m}</div>`,()=>pic(id)+`<div class="clue">${[...w].map((x,i)=>i===p?'<em>？</em>':x).join('')}</div><div>${m}</div>`,()=>`<div class="ask">${m}。</div>`,()=>`<div class="ask">${e.replace(w,'<span class="blank">　　　</span>')}</div><small>词义提示 · ${m}</small>`,()=>`<div class="ask">${m}</div><div class="clue">${times(a.length,i=>i<sel.length?a[sel[i]]:'＿')}</div>`,()=>`<button class="go" onclick="speakCard(this,${id},'w')">${ic(5)} 听读音</button><div class="ask">${py}</div>`][t]();
 main.innerHTML=pre+`<div class="card quiz"><div class="row"><span class="tag">第 ${r.i+1} / ${r.q.length} 题　${types[t]}</span><button class="soft" data-listen onclick="readQuestion(this)">${ic(5)} 听题</button></div><h2>${prompt}</h2>${content}
 <div class="options" ${t===4?'style="grid-template-columns:repeat('+a.length+',1fr)"':''}>${a.map((x,i)=>`<button onclick="answer(${i})" ${sel.includes(i)?'disabled style="opacity:.35"':''}>${t===4?'':'<span>'+'ABCD'[i]+'</span>'}${x}</button>`).join('')}</div>
-<div class="center">${t===4?'<button class="plain" onclick="undo()">↶ 撤回</button>':''}<button class="plain" onclick="hint()">💡 小墨提示</button></div>${q.hint?`<div class="hint">${t===1?'要填的字读作 '+py.split(' ')[p]:'第一个字是「'+w[0]+'」'}　·　${sit}</div>`:''}</div><footer>选中即保存　·　答错也可以再练习</footer></div>`;
+<div class="center">${t===4?'<button class="plain" onclick="undo()">↶ 撤回</button>':''}<button class="plain" onclick="hint()">💡 小墨提示</button></div>${q.hint?`<div class="hint">${t===1?'要填的字读作 '+py.split(' ')[p]:t===4?orderHint(q,w):'第一个字是「'+w[0]+'」'}　·　${sit}</div>`:''}</div><footer>选中即保存　·　答错也可以再练习</footer></div>`;
 if(narrate)readCurrent()}
 function current(){let r=s.runs[active];return r?.q[r.i]}
 function undo(){stopReading();current().sel.pop();save();quiz()}
@@ -512,7 +813,7 @@ function answer(i){
 let r=s.runs[active],q=current();if(!q||q.ans!==null||i>=q.a.length||q.sel.includes(i))return;
 stopReading();
 let {id,t,p,a}=q,w=words[id][0];if(t===4){q.sel.push(i);if(q.sel.length<a.length){save();return quiz()}q.ans=q.sel.map(j=>a[j]).join('')}else q.ans=t===1?w.slice(0,p)+a[i]+w.slice(p+1):a[i];
-let ok=q.ans===w;s.total++;if(ok){r.good++;r.combo++;s.won[id]=1;s.top=Math.max(s.top,r.combo);r.max=Math.max(r.max,r.combo);if(s.err[id])s.err[id].ok=Math.min(2,s.err[id].ok+1)}else{r.combo=0;s.err[id]={t,n:(s.err[id]?.n||0)+1,ok:0}}
+let ok=correct(q);s.total++;if(ok){r.good++;r.combo++;s.won[id]=1;s.top=Math.max(s.top,r.combo);r.max=Math.max(r.max,r.combo);if(s.err[id])s.err[id].ok=Math.min(2,s.err[id].ok+1)}else{r.combo=0;s.err[id]={t,n:(s.err[id]?.n||0)+1,ok:0}}
 save();head();audio(ok);quiz(true);scrollTo(0,0);if(ok&&r.combo%3===0)rain(20)}
 function nextQ(){
 let r=s.runs[active];if(!r||current()?.ans==null)return;
@@ -522,7 +823,7 @@ if(r.l===-2&&s.day!==today()){s.day=today();s.days++}
 if(n||r.l<0)rain()}
 save();head();quiz(true);scrollTo(0,0)}
 function result(r){
-let missed=r.q.filter(q=>q.ans!==words[q.id][0]).map(q=>q.id),normal=r.l>=0;
+let missed=r.q.filter(q=>!correct(q)).map(q=>q.id),normal=r.l>=0;
 main.innerHTML=`<div class="page"><div class="card win"><span class="tag">${runName(r)}</span>${normal?stars(r.n):'<div class="big">🎉</div>'}<h1>${normal?(r.n===3?'满星过关！':r.n?'闯关成功！':'再练一轮就更棒了！'):'练习完成！'}</h1><p class="ask">答对 ${r.good} / ${r.q.length}　·　最高 ${r.max} 连对</p>${r.gift?'<p class="feedback">解锁新伙伴 · '+r.gift+'，去我的成就看看！</p>':''}${missed.length?'<p>点开再看一遍</p>'+missed.map(id=>`<button class="plain" onclick="deck=[${id}];showCard(${id})">${words[id][0]}</button>`).join(' '):'<p>全部答对，小墨送你一朵小红花 🌺</p>'}<div class="center" style="flex-wrap:wrap;margin:22px 0"><button class="plain" onclick="finish('home')">返回${r.l===-1?'错题本':'地图'}</button>${normal?`<button class="soft" onclick="finish('again')">再玩一次</button>`:''}${normal&&r.n&&r.l<99?'<button class="go" onclick="finish(\'next\')">下一关 ➜</button>':errors().length?'<button class="go" onclick="finish(\'review\')">去复习</button>':''}</div></div></div>`}
 function finish(action){let r=s.runs[active];delete s.runs[active];s.last=Object.keys(s.runs).pop()??null;save();if(action==='again')return start(r.l);if(action==='next')return start(r.l+1);if(action==='review')return go('review');go(r.l===-1?'review':'map')}
 
@@ -535,17 +836,17 @@ const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\s]/g,'');
 function tiles(){
 let rev=page==='review';
 deck=range(800).filter(i=>{let err=s.err[i],w=words[i];if(filter>=0&&filter!==gof(i))return false;
-if(search&&!norm(w.join('')).includes(norm(search)))return false;
+if(search&&!norm(w.join('')).includes(norm(search))&&!otherOrders[w[0]]?.some(v=>v.includes(search)))return false;
 if(rev)return err&&(+subset===7?err.ok===2:err.ok<2&&(!subset||err.t===+subset-1));
 return !subset||(subset==='1'?s.won[i]:subset==='2'?!s.won[i]:subset==='3'?s.fav[i]:subset==='4'?!phrases.has(w[0]):subset==='5'?phrases.has(w[0]):stories[w[0]])});
 if(rev){deck.sort((a,b)=>s.err[b].n-s.err[a].n);$('#practice').disabled=!deck.length&&!s.runs.review}
-$('#tiles').innerHTML=deck.length?`<p style="margin-top:18px" class="mut">共 ${deck.length} 条　·　点卡片查看图解</p><div class="grid">${deck.slice(0,limit).map(id=>`<button class="tile" onclick="showCard(${id})">${pic(id,'mini')}${s.fav[id]?'♥ ':''}${words[id][0]}<small>${rev?types[s.err[id].t]+' · 错 '+s.err[id].n+' 次 · '+s.err[id].ok+'/2':grades[gof(id)]+' · '+(s.won[id]?'已点亮':'待挑战')}</small></button>`).join('')}</div>${deck.length>limit?'<div class="center"><button class="primary" onclick="limit+=24;tiles()">再看 24 张</button></div>':''}<footer>${rev?'复习每轮最多 8 题':'点亮一张图鉴，只要答对一次'}</footer>`:`<div class="panel empty"><div class="big">${rev?'🎋':'🔍'}</div><h2>${rev&&!count(s.err)?'还没有错题，继续探险吧！':'这里暂时没有词语'}</h2><button class="soft" onclick="go('map')">回到地图</button></div>`}
+$('#tiles').innerHTML=deck.length?`<p style="margin-top:18px" class="mut">共 ${deck.length} 条　·　点卡片查看图解</p><div class="grid">${deck.slice(0,limit).map(id=>`<button class="tile" onclick="showCard(${id})">${pic(id,'mini')}${s.fav[id]?'♥ ':''}${words[id][0]}${search&&otherOrders[words[id][0]]?.includes(search)?'<small>另一种写法 · '+search+'</small>':''}<small>${rev?types[s.err[id].t]+' · 错 '+s.err[id].n+' 次 · '+s.err[id].ok+'/2':grades[gof(id)]+' · '+(s.won[id]?'已点亮':'待挑战')}</small></button>`).join('')}</div>${deck.length>limit?'<div class="center"><button class="primary" onclick="limit+=24;tiles()">再看 24 张</button></div>':''}<footer>${rev?'复习每轮最多 8 题':'点亮一张图鉴，只要答对一次'}</footer>`:`<div class="panel empty"><div class="big">${rev?'🎋':'🔍'}</div><h2>${rev&&!count(s.err)?'还没有错题，继续探险吧！':'这里暂时没有词语'}</h2><button class="soft" onclick="go('map')">回到地图</button></div>`}
 function awards(){
 main.innerHTML=`<div class="bar row"><h1>我的成就</h1><button class="primary" onclick="daily()">${s.runs.daily?'继续奇遇':s.day===today()?'再练 5 题':'每日奇遇 · 5 题'}</button></div><div class="grid">${[['通关',count(s.stars)+' / 100'],['星星',score()+' / 300'],['最高连对',s.top+' 题'],['奇遇足迹',s.days+' 天']].map(([t,x])=>`<div class="card"><small>${t}</small><h2>${x}</h2></div>`).join('')}</div><h2>我的伙伴</h2><p class="mut">攒星星，邀请新的伙伴一起旅行。每关保留最高星数。</p><div class="grid">${friends.map((name,i)=>`<button class="tile" ${score()<cost[i]?'disabled':''} onclick="s.pet=${i};save();awards();msg('${name}陪你一起出发！')"><span class="buddy">${icons[i]}</span>${name}<small>${s.pet===i?'正在同行 ✓':score()>=cost[i]?'邀请同行':'还差 '+(cost[i]-score())+' 星'}</small></button>`).join('')}</div><h2>探险足迹</h2><div class="panel">${grades.map((g,i)=>{let n=Object.keys(s.won).filter(id=>gof(+id)===i).length,k=i===6?80:120;return `<div class="row"><b>${g}</b><small>点亮 ${n} / ${k}</small></div><div class="progress"><i style="width:${100*n/k}%"></i></div>`}).join('')}</div>`}
 function playMatch(){
 stopReading();
 if(!s.match){let ids=[],bank=shuffle(range(s.g===6?80:120).map(i=>i+s.g*120));
-for(let id of bank){let w=words[id][0];if(w.length!==4||ids.some(i=>{let v=words[i][0];return words.some(([u])=>u===v.slice(0,2)+w.slice(2)||u===w.slice(0,2)+v.slice(2))}))continue;ids.push(id);if(ids.length===5)break}
+for(let id of bank){let w=words[id][0];if(w.length!==4||ids.some(i=>{let v=words[i][0];return puzzleWords.has(v.slice(0,2)+w.slice(2))||puzzleWords.has(w.slice(0,2)+v.slice(2))||puzzleWords.has(v.slice(2)+w.slice(0,2))||puzzleWords.has(w.slice(2)+v.slice(0,2))}))continue;ids.push(id);if(ids.length===5)break}
 s.match={ids,right:shuffle(ids),done:[],left:null,wrong:0,g:s.g}}
 s.matchOpen=true;save();page='match';head();matchView();scrollTo(0,0);readCurrent()}
 function pairButton(id,clue=false){
@@ -557,16 +858,24 @@ function readPair(button){
   return speakCard(button,id,'d');
 }
 function matchView(){
-let {ids,right,done,left,wrong,g}=s.match;
-main.innerHTML=`<div class="page"><div class="row"><button class="plain" onclick="backMatch()">‹ 暂停</button><b>${grades[g]} · 成语连连看</b><span class="pill">${done.length} / 5</span></div>${readRail(done.length*20)}<div class="card win">${done.length===5?`<div class="big">🎉</div><h1>${wrong===0?'完美配对！':'五对都找到了！'}</h1><p>累计完成 ${s.pairs||0} 轮连连看</p>${pairButton(done[4])}<div style="margin:16px 0">${done.map(id=>`<button class="plain" onclick="deck=s.match.done;showCard(${id})">${words[id][0]}</button>`).join(' ')}</div><div class="center"><button class="plain" onclick="backMatch()">返回地图</button><button class="go" onclick="s.match=null;playMatch()">再来一轮</button></div>`:`<h2>帮词语找到另一半</h2><p class="mut">点左边的开头，再点右边的结尾。</p><div class="matchboard">${times(ids.length,i=>[ids[i],right[i]].map((id,j)=>`<button id="half${j}_${id}" class="${!j&&id===left?'selected':''} ${done.includes(id)?'paired':''}" onclick="connect(${id},${j})" ${done.includes(id)?'disabled':''}>${words[id][0].slice(j*2,j*2+2)}${done.includes(id)?'✓':''}</button>`).join(''))}</div><div class="tipbox" id="tip">${left!==null?words[left][2]+pairButton(left,true):done.length?'配对成功！继续找下一对吧。':'选中开头，小墨会给你词义提示。'}</div>`}</div></div>`}
+let {ids,right,done,left,wrong,g,fromRight=false}=s.match;
+const reversible=ids.some(id=>!done.includes(id)&&canReverse(words[id][0]));
+main.innerHTML=`<div class="page"><div class="row"><button class="plain" onclick="backMatch()">‹ 暂停</button><b>${grades[g]} · 成语连连看</b><span class="pill">${done.length} / 5</span></div>${readRail(done.length*20)}<div class="card win">${done.length===5?`<div class="big">🎉</div><h1>${wrong===0?'完美配对！':'五对都找到了！'}</h1><p>累计完成 ${s.pairs||0} 轮连连看</p>${pairButton(done[4])}<div style="margin:16px 0">${done.map(id=>`<button class="plain" onclick="deck=s.match.done;showCard(${id})">${words[id][0]}</button>`).join(' ')}</div><div class="center"><button class="plain" onclick="backMatch()">返回地图</button><button class="go" onclick="s.match=null;playMatch()">再来一轮</button></div>`:`<h2>帮词语找到另一半</h2><p class="mut">${reversible?'点两半，拼成词。两种顺序都对的词也能从右边开始。':'点左边的开头，再点右边的结尾。'}</p><div class="matchboard">${times(ids.length,i=>[ids[i],right[i]].map((id,j)=>`<button id="half${j}_${id}" class="${Boolean(j)===fromRight&&id===left?'selected':''} ${done.includes(id)?'paired':''}" onclick="connect(${id},${j})" ${done.includes(id)?'disabled':''}>${words[id][0].slice(j*2,j*2+2)}${done.includes(id)?'✓':''}</button>`).join(''))}</div><div class="tipbox" id="tip">${left!==null?words[left][2]+pairButton(left,true):done.length?'配对成功！继续找下一对吧。':'选中开头，小墨会给你词义提示。'}</div>`}</div></div>`}
 function backMatch(){s.matchOpen=false;if(s.match?.done.length===5)s.match=null;save();go('map')}
-function connect(id,j){let m=s.match;if(!j){stopReading();m.left=id;save();matchView();return readCurrent()}
-if(m.left===null)return msg('先点左边的两个字吧');
-stopReading();let k=m.left;s.total++;
-if(k!==id){m.wrong++;s.err[k]={ok:0,t:4,n:(s.err[k]?.n||0)+1};save();head();audio(false);let b=$('#half1_'+id);b.classList.add('incorrect');setTimeout(()=>b.classList.remove('incorrect'),400);$('#tip').innerHTML='再试试！'+words[k][2]+'。'+pairButton(k);readCurrent();return}
-m.done.push(k);m.left=null;s.won[k]=1;if(s.err[k])s.err[k].ok=Math.min(2,s.err[k].ok+1);
+function connect(id,j){
+const m=s.match,fromRight=Boolean(j);
+if(!m.ids.includes(id)||m.done.includes(id))return;
+if(m.left===null||fromRight===!!m.fromRight){
+  if(fromRight&&!canReverse(words[id][0]))return msg('这个词要从左边开始拼哦');
+  stopReading();m.left=id;m.fromRight=fromRight;save();matchView();return readCurrent();
+}
+stopReading();
+const k=m.left,w=words[k][0],chosen=m.fromRight?reversedWord(w):w;
+s.total++;
+if(k!==id||!acceptsOrder(w,chosen)){m.wrong++;s.err[k]={ok:0,t:4,n:(s.err[k]?.n||0)+1};save();head();audio(false);let b=$('#half'+j+'_'+id);b.classList.add('incorrect');setTimeout(()=>b.classList.remove('incorrect'),400);$('#tip').innerHTML='再试试！'+words[k][2]+'。'+pairButton(k);readCurrent();return}
+m.done.push(k);m.left=null;m.fromRight=false;s.won[k]=1;if(s.err[k])s.err[k].ok=Math.min(2,s.err[k].ok+1);
 if(m.done.length===5){rain();s.pairs=(s.pairs||0)+1}
-save();head();matchView();audio(true);if($('#tip'))$('#tip').innerHTML=`<b>${words[k][0]}</b> · ${words[k][2]}　<button class="soft" onclick="deck=s.match.done;showCard(${k})">图解</button>${pairButton(k)}`;readCurrent()}
+save();head();matchView();audio(true);if($('#tip'))$('#tip').innerHTML=`<b>${chosen}</b>${chosen===w?'':'（也作「'+w+'」）'} · ${words[k][2]}　<button class="soft" onclick="deck=s.match.done;showCard(${k})">图解</button>${pairButton(k)}`;readCurrent()}
 
 function settings(){
 if(!dialog.open)readOnClose=!!main.querySelector('.enableVoice')||!!speaking?.auto&&speaking.button.dataset.play!=='paused';
@@ -574,11 +883,12 @@ modal(`<div class="row"><h2>设置与存档</h2>${closeBtn}</div>
 <div class="voicePref">${readSwitch()}<small>出题时读题，答完听讲解。关掉后仍可点按钮听。</small></div><p>每答一题都会保存在当前浏览器。连连看、拼字题每点一步也会保存。使用同一设备和浏览器打开这个网址，就能接着玩。进度不会自动同步到其他设备。请避免使用无痕窗口，清除浏览数据前先导出存档。</p><p>从旧版或其他设备接着玩，请先在原游戏中导出存档，再到这里导入。</p>
 <div class="center" style="flex-wrap:wrap"><button class="primary" onclick="backup()">导出存档</button><button class="plain" onclick="$('#upload').click()">导入存档</button><input hidden id="upload" type="file" accept=".json" onchange="restore(this.files[0])"><button class="soft" onclick="s.sound=!s.sound;save();settings()">音效 ${s.sound?'开':'关'}</button></div>
 <p id="status" role="status" class="mut"></p><h3>怎么玩</h3><p>选年级、点关卡，跟小墨出发！每关答对 6、7、8 题，分别获得 1、2、3 颗星。关卡任选，重复挑战只更新最好成绩。答错后点开错题本复习。点「我的成就」可以更换伙伴，参加每日奇遇。</p>
+<p>拼出「得意洋洋」或「洋洋得意」都算对！有些词换了顺序，意思也会变，比如「先苦后甜」和「先甜后苦」。要看清题目里的意思哦。</p>
 <p>电脑可按数字键 1 至 5 选答案，回车继续。朗读时可以暂停或继续。直接回到存档时，若浏览器限制出声，按一下「轻点播放」即可。填空题的轻铃声代表要补的词。普通话配音按需加载，网络不佳时会尝试用设备语音朗读。</p>
 <h3>题库说明</h3><p>主线收录 720 个小学常见成语和四字词语，另有 80 个拓展词。按学习难度和常见主题编排，年级供参考，各版教材会有差别。图解采用矢量场景和图形符号，近反义表达请结合例句理解。</p>
-<small>部分拼音参考 <a href="https://github.com/pwxcoo/chinese-xinhua" target="_blank" rel="noopener">chinese-xinhua</a>，拼音按本调标注。游戏无广告，学习记录保存在本机。</small>`)}
+<small>词序参考 <a href="https://dict.idioms.moe.edu.tw/" target="_blank" rel="noopener">《成语典》</a>、<a href="https://www.zdic.net/" target="_blank" rel="noopener">汉典</a>，部分拼音及词序参考 <a href="https://github.com/pwxcoo/chinese-xinhua" target="_blank" rel="noopener">chinese-xinhua</a>，拼音按本调标注。游戏无广告，学习记录保存在本机。</small>`)}
 function backup(){let a=document.createElement('a');a.download='成语奇游记-'+today()+'.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);$('#status').textContent='已发起下载，请保管好存档文件。'}
-async function restore(file){if(!file)return;try{if(file.size>3000000)throw Error();let x=JSON.parse(await file.text());if(!valid(x))throw Error();if(confirm('存档里点亮了 '+count(x.won)+' 个词语。导入会替换当前进度，确定继续吗？')){s={...defaults(),...x};save();go('map');msg('存档已恢复')}}catch{$('#status').textContent='无法读取，请选择本游戏导出的完整存档。'}}
+async function restore(file){if(!file)return;try{if(file.size>3000000)throw Error();let x=JSON.parse(await file.text());if(!valid(x))throw Error();if(confirm('存档里点亮了 '+count(x.won)+' 个词语。导入会替换当前进度，确定继续吗？')){s=restoreProgress(x);save();go('map');msg('存档已恢复')}}catch{$('#status').textContent='无法读取，请选择本游戏导出的完整存档。'}}
 document.addEventListener('keydown',e=>{if(page!=='quiz'||dialog.open||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
 let q=current();if(!q)return;if(e.key==='Enter'&&q.ans!==null&&!e.target.closest('button')){e.preventDefault();nextQ()}else if(/^[1-5]$/.test(e.key)&&q.ans===null)answer(+e.key-1)});
 dialog.addEventListener('click',e=>{if(e.target===dialog&&e.clientX<dialog.getBoundingClientRect().left)dialog.close()});
