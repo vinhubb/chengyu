@@ -56,6 +56,21 @@ button[data-play="wait"]{background:#e2f4e7;color:#157050;box-shadow:none}
 .story button[data-play="playing"]{background:#136d57;color:white}
 .quiz .row .soft{min-width:88px}
 .story .soft{min-width:102px}
+.readRail{display:flex;align-items:center;gap:14px;margin:4px 0 10px}
+.readRail .progress{flex:1;margin:0}
+[data-auto-read]{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:7px 5px 7px 10px;color:#546f6b;white-space:nowrap;font-size:15px}
+[data-auto-read] i{display:block;width:40px;height:24px;border-radius:16px;background:#798e8a;padding:3px;box-sizing:border-box}
+[data-auto-read] i:before{content:"";display:block;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #16463f55;transition:transform .18s}
+[data-auto-read][aria-checked=true]{color:#11684f}
+[data-auto-read][aria-checked=true] i{background:#138361}
+[data-auto-read][aria-checked=true] i:before{transform:translateX(16px)}
+.voicePref{display:flex;align-items:center;gap:14px;background:#eaf6eb;border-radius:17px;margin-top:12px;padding:7px 12px}
+.voicePref small{line-height:1.5}
+.readRail .enableVoice{font-size:14px;padding:7px 12px;min-height:40px;display:flex;align-items:center;gap:6px}
+.readRail .enableVoice+.progress{display:none}
+.matchRead{margin-top:12px}
+@media(max-width:760px),(max-height:550px){.readRail{margin:0 0 4px;gap:8px}.readRail [data-auto-read]{font-size:14px}.voicePref{gap:7px;padding:7px}.voicePref [data-auto-read]{padding-left:4px}.voicePref small{font-size:13px}}
+@media(orientation:landscape) and (max-height:550px){.readRail [data-auto-read]{min-height:34px;padding-block:4px}.quiz .row{height:auto;margin-bottom:4px}.page .quiz .row button{font-size:14px;min-height:34px}}
 </style><body><div id="warn"></div><header></header><main></main><dialog></dialog><div id="live" role="status"></div>
 <script>
 'use strict';
@@ -95,13 +110,13 @@ ${tree(793,241,.54,c)+tree(932,237,.74,'#368e72')+tree(990,246,.6,c)+tree(1034,2
 ${tree(29,491,1.12,c)+tree(1084,478,1.28,c)}
 ${times(87,i=>`<g transform="translate(${i*127%1100} ${454+i*23%70})"><path d="M0 0l-6-9 7 5 4-12v17" fill="#449e60"/><circle cy="-10" r="${2+i%5}" fill="${pick([c,'#fffde1','#ffdf67'],i)}"/></g>`)}
 </svg>`}
-const defaults=()=>({v:1,g:0,l:0,stars:{},won:{},err:{},fav:{},runs:{},sound:true,pet:0,total:0,top:0,last:null,day:'',days:0});
+const defaults=()=>({v:1,g:0,l:0,stars:{},won:{},err:{},fav:{},runs:{},sound:true,autoRead:true,pet:0,total:0,top:0,last:null,day:'',days:0});
 let s=defaults(),page='map',search='',filter=-1,subset='',limit=24,active='',mode=-1,toastTimer,ac;
 function save(){try{localStorage.setItem(key,JSON.stringify(s));$('#warn').innerHTML=''}catch{$('#warn').innerHTML='<div class="savewarn">浏览器不允许存档，请在设置里导出进度。</div>'}}
 function valid(x){
 try{
 const num=(n,max=1e8)=>Number.isInteger(n)&&n>=0&&n<=max,has=(map,f)=>map&&typeof map==='object'&&!Array.isArray(map)&&Object.entries(map).every(([k,v])=>f(k,v)),ary=(a,n,f)=>Array.isArray(a)&&a.length<=n&&a.every(f),idx=(k,n)=>String(+k)===k&&num(+k,n-1),word=id=>num(id,words.length-1);
-if(!x||x.v!==1||!num(x.g,6)||!num(x.l,99)||grade(x.l)!==x.g||!num(x.pet,8)||typeof x.sound!=='boolean'||!num(x.days)||!num(x.total)||!num(x.top,8)||typeof x.day!=='string'||x.day.length>20)return false;
+if(!x||x.v!==1||!num(x.g,6)||!num(x.l,99)||grade(x.l)!==x.g||!num(x.pet,8)||typeof x.sound!=='boolean'||('autoRead' in x&&typeof x.autoRead!=='boolean')||!num(x.days)||!num(x.total)||!num(x.top,8)||typeof x.day!=='string'||x.day.length>20)return false;
 if(!has(x.stars,(k,v)=>idx(k,100)&&[1,2,3].includes(v))||!['fav','won'].every(a=>has(x[a],(k,v)=>idx(k,800)&&v===1))||!has(x.err,(k,v)=>idx(k,800)&&num(v.t,5)&&num(v.n)&&num(v.ok,2)))return false;
 if(x.match){let {ids,right,done,left,wrong,g}=x.match;if(!num(g,6)||!num(wrong)||!ary(ids,5,word)||ids.length!==5||!ary(right,5,i=>ids.includes(i))||!ary(done,5,i=>ids.includes(i))||new Set(ids).size!==5||new Set(right).size!==5||left!==null&&!ids.includes(left))return false}
 if(x.pairs!=null&&!num(x.pairs))return false;
@@ -115,12 +130,21 @@ let w=words[q.id][0];
 if(!num(q.p,w.length-1)||!ary(q.a,5,v=>typeof v==='string'&&/^[一-龥]{1,5}$/.test(v))||!ary(q.sel,5,i=>num(i,q.a.length-1))||q.ans!==null&&(typeof q.ans!=='string'||!/^[一-龥]{4,5}$/.test(q.ans)))return false;
 return q.t===4?q.a.slice().sort().join('')===[...w].sort().join(''):q.a.length===4&&q.a.includes(q.t===1?w[q.p]:w)})&&r.q.length>0})
 }catch{return false}}
-try{let x=JSON.parse(localStorage.getItem(key));if(valid(x))s=x}catch{}
+try{let x=JSON.parse(localStorage.getItem(key));if(valid(x))s={...defaults(),...x}}catch{}
 function msg(t){let el=$('#live');el.className='toast';el.textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.className='';el.textContent=''},2400)}
 const score=()=>sum(Object.values(s.stars)),count=a=>Object.keys(a).length,errors=()=>Object.keys(s.err).map(Number).filter(id=>s.err[id].ok<2);
-function audio(ok){if(!s.sound)return;try{ac??=new AudioContext();ac.resume();(ok?[523,659,784]:[392,330]).forEach((v,i)=>{let a=ac.createOscillator(),b=ac.createGain(),t=ac.currentTime+i*.09;a.frequency.value=v;b.gain.setValueAtTime(.055,t);b.gain.exponentialRampToValueAtTime(.0001,t+.32);a.connect(b).connect(ac.destination);a.start(t);a.stop(t+.33)})}catch{}}
+// 提示音和语音共用同一时钟，讲解从提示音结束后开始。
+let voiceAfter=0;
+function voiceContext(){
+  if(!ac||ac.state==='closed'){
+    ac=new (window.AudioContext||window.webkitAudioContext)();
+    voiceAfter=0;
+  }
+  return ac;
+}
+function audio(ok){if(!s.sound)return;try{voiceContext().resume().catch(()=>{});voiceAfter=ac.currentTime+(ok ? .50 : .41);(ok?[523,659,784]:[392,330]).forEach((v,i)=>{let a=ac.createOscillator(),b=ac.createGain(),t=ac.currentTime+i*.09;a.frequency.value=v;b.gain.setValueAtTime(.055,t);b.gain.exponentialRampToValueAtTime(.0001,t+.32);a.connect(b).connect(ac.destination);a.start(t);a.stop(t+.33)})}catch{}}
 // 小墨普通话配音
-// 只在孩子点播放时加载对应的音频。词条和故事整段播放，随机选项按本题顺序接续。
+// 按当前题目或孩子选择的内容加载配音。词条和故事整段播放，随机选项按本题顺序接续。
 const [syllables,choiceSounds]=[["chūn","huí","dà","dì","wàn","wù","fù","sū","liǔ","lǜ","huā","hóng","yīng","gē","yàn","wǔ","nuǎn","kāi","bǎi","qí","fàng","niǎo","zhēng","míng","yǔ","xiāng","shān","qīng","shuǐ","xiù","hé","fēng","xì","rì","lì","lǐ","wú","yún","guò","tiān","qíng","yán","liù","sè","guāng","shí","yī","xīn","yì","sān","èr","sì","miàn","bā","fāng","qī","shàng","xià","quán","měi","qiān","jiǔ","niú","máo","fēn","wéi","méi","yǎn","xiào","hā","huān","xǐ","chóu","kǔ","liǎn","chī","jīng","mù","dèng","kǒu","dāi","lèi","liú","mǎn","zì","shǒu","zú","dǎo","máng","jiǎo","luàn","bù","xīng","dōng","zhāng","xī","wàng","yáo","tóu","wěi","bèng","tiào","dòng","zǒu","mǎ","guān","zhuān","zhì","rèn","zhēn","hǔ","cū","jù","dǒng","zhuāng","hù","bāng","zhù","xiān","kǒng","hòu","gāo","xìng","píng","ān","gān","jìng","bái","lái","wǎng","jiā","tuán","yuán","chū","ér","zuò","jī","yuè","lěi","qiū","rú","suō","yīn","jiàn","cháng","nián","jì","yè","xiǎo","duō","shǎo","wài","qián","yuǎn","jìn","wén","yǒu","shuō","fú","bīng","xuě","róng","huà","dīng","shèng","diǎn","shǎn","fā","piàn","hēi","dēng","huǒ","yòu","kuài","lè","chǔ","dāng","fān","shùn","jǔ","liǎng","dé","luò","zhàng","hè","tiāo","tōng","dá","shén","zhǔ","líng","shēng","táng","zài","jí","hū","dìng","xíng","dào","sǔn","gēn","shēn","mào","hǎo","tíng","qú","chéng","guā","shú","jǐng","hú","jiǎ","wēi","kè","zhōu","qiú","zhū","dài","tù","wáng","yáng","bǔ","láo","yà","miáo","zhǎng","shé","ěr","gōng","zhī","lòu","yú","hài","qún","dǎn","shǔ","lóng","fēi","fèng","gǒu","fèi","láng","tūn","jiāo","diàn","léi","wū","mì","sàn","xiāo","làng","céng","lín","rǎn","chuān","qióng","àn","hán","bāo","yù","hǎi","gǔ","zhōng","rén","lián","fǎn","shě","cǎi","liè","chuí","sàng","qì","mèn","kū","huàng","nǎo","bàn","xìn","yí","xié","shì","tóng","yōu","yóu","shòu","zǐ","zhuǎn","biān","gè","zhǒng","yàng","guài","mú","méng","bì","kōng","bó","fán","shù","zhuàng","yǐn","yuē","dī","xiǎng","yǐ","sòng","tàn","jǐn","shuāng","liàn","jīn","pí","cùn","dāo","sǐ","bēi","dòu","dǎ","cǎo","rù","hóu","qiáng","péng","bèn","cáng","guàn","qín","nǐ","zhuī","wǒ","gǎn","lǐng","jū","hàn","lí","pén","kuáng","bào","chuī","liáo","rào","yān","é","zǔ","shuǎng","dàn","xí","guì","piāo","guǒ","huá","bīn","xuàn","bān","lán","huī","huáng","duó","mí","cù","pī","fà","yá","zhǎo","tí","diào","chì","zào","bìng","yòng","zhòng","wěn","zuǐ","jié","duì","biàn","mén","dùn","nán","běi","zhé","làn","chōng","yǐng","dǐ","wā","dān","xué","qǐ","yā","què","qiǎo","zhèn","dǐng","chè","qiè","sī","wèn","chē","hào","chǐ","qǐn","huì","jiě","wèi","huǎng","rán","lùn","xū","shèn","ào","tòng","shàn","bà","xiū","cǐ","běn","zhèng","shī","mián","cōng","zhàn","guī","bǐ","sōng","ruǎn","chǎn","chén","pú","xiá","màn","tiáo","pěng","chuǎn","miǎo","wán","liǎo","bá","tuǐ","jiù","pǎo","gěng","huái","niè","kēng","mèi","àng","qù","ái","yín","sù","jiè","tài","nù","ruò","suǒ","cuò","pì","tián","nǚ","téng","jià","miào","suàn","xiǎn","xiàn","háo","hǒu","bēng","dàng","juǎn","jiē","héng","hǎn","suí","kě","liào","huàn","náng","yíng","dú","xuán","liáng","cì","záo","tōu","tiě","juàn","chí","tú","xiàng","lǐn","bǎng","yāo","cí","lǎo","cún","guó","yǒng","bǐng","zhí","fǎ","gāng","ē","zuǒ","gù","pàn","cóng","pò","jú","duān","níng","huāng","tǔ","fén","nài","chóng","zhěng","āi","guǎng","qiāng","lú","kuā","zhú","rè","kuàng","bēn","liàng","cuì","fèn","jiǎn","pín","duǎn","zhuó","lěng","jǐ","jiān","bèi","cān","lù","chá","lǎn","mò","cè","lún","zǎo","háng","gǔn","piān","zuì","bié","cái","ǒu","xuè","guà","dù","niàn","zhào","qǐng","jué","bǎo","xiōng","mó","cā","móu","ròu","cán","shā","gǒng","ōu","quē","mín","nèi","yě","biǎo","xióng","xiě","bō","yìng","mìng","chuán","shè","zhuā","náo","sāi","qiàng","gēng","shōu","gū","miè","hún","suān","shū","gé","huò","ài","jiàng","mèng","zhāo","zhǐ","lài","kǎn","tán","shāng","dié","shǎng","shuò","duàn","xù","zhǎn","fěn","suì","áng","tǐng","pái","jūn","nòng","zhuō","gào","tǎn","tè","diē","pài","lǚ","bǎn","xǔ","huó","qǔ","yǎ","sú","gòng","zāi","qiào","qū","lǎng","ráo","páng","tīng","jiá","yuàn","huǐ","zhān","kuò","chú","jiāng","tuī","nàn","ēn","guǎ","xún","kē","jiū","páo","diāo","biāo","chù","wò","tuì","fǔ","kàn","zòng","zī","wēn","néng","mǎi","huán","bàng","lǘ","mō","quǎn","yōng","tà","xiè","tāo","gāi","cāng","xùn","ràng","qīn","jiào"],{"山":26,"水":28,"天":39,"风":31,"春":0,"云":37,"龙":236,"虎":110,"鸟":21,"星":92,"日":33,"月":137,"火":171,"气":271,"声":191,"色":43,"心":47,"手":85,"目":77,"花":10,"草":318,"生":191,"光":44,"笑":68,"雨":24,"书":592,"画":162,"高":121,"明":23,"开":17,"有":156,"成":206,"定":196,"地":3,"里":35,"外":151,"同":281,"五":15,"七":55,"大":2,"小":148,"金":310,"木":77,"海":260,"人":263,"飞":237,"鱼":231,"千":60,"万":4,"四":51,"美":59,"石":45,"夜":147,"行":197}];
 const wordNumbers=new Map(words.map((v,i)=>[v[0],i]));
 const listeningCache=new Map();
@@ -142,13 +166,15 @@ function voiceState(job,state){
   if(job.short){
     button.innerHTML=state==='playing'?'<span class="voiceSymbol">Ⅱ</span>':state==='paused'?'<span class="voiceSymbol">▶</span>':'…';
   }else{
-    button.textContent=state==='playing'?'Ⅱ 暂停':state==='paused'?'▶ 继续':'加载中…';
+    const kind=button.hasAttribute('data-explain')?'讲解':'';
+    button.textContent=state==='playing'?'Ⅱ 暂停'+kind:state==='paused'?'▶ 继续'+kind:'加载中…';
   }
 }
 function stopReading(){
+  main.querySelector('.enableVoice')?.remove();
   let job=speaking;if(!job)return;
   speaking=null;
-  clearTimeout(job.timer);cancelAnimationFrame(job.frame);
+  clearTimeout(job.timer);clearTimeout(job.unlockTimer);cancelAnimationFrame(job.frame);
   job.ctl.abort();
   if(job.node){job.node.onended=null;try{job.node.stop()}catch{}job.node.disconnect()}
   if(job.local&&'speechSynthesis' in window)speechSynthesis.cancel();
@@ -187,8 +213,9 @@ function playTrack(job){
   const node=ac.createBufferSource();job.node=node;
   node.buffer=job.mix;node.connect(ac.destination);
   node.onended=()=>{if(speaking===job&&job.node===node)stopReading()};
-  job.base=ac.currentTime-job.offset;
-  node.start(0,job.offset);
+  const start=Math.max(ac.currentTime,voiceAfter);
+  job.base=start-job.offset;
+  node.start(start,job.offset);
   voiceState(job,'playing');
   if(job.marks.length){
     let last=-1;
@@ -222,13 +249,19 @@ async function speakParts(button,parts,text){
   let job=speaking={button,parts,text,short:button.getAttribute('aria-label')==='朗读成语',html:button.innerHTML,label:button.getAttribute('aria-label')||button.textContent.trim(),ctl:new AbortController(),offset:0,marks:[]};
   voiceState(job,'wait');
   try{
-    const Context=window.AudioContext||window.webkitAudioContext;
-    if(!ac||ac.state==='closed')ac=new Context();
+    voiceContext();
     try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+    // 从存档直接打开时，浏览器可能要等第一次触摸才准许出声。
+    const ready=ac.resume();
+    if(ac.state!=='running'){
+      job.unlockTimer=setTimeout(()=>{
+        if(speaking===job&&ac.state!=='running')needGesture(job);
+      },650);
+    }
     let timer=new Promise((_,reject)=>{job.timer=setTimeout(()=>reject(Error('配音超时')),11000)});
-    let [,clips]=await Promise.race([Promise.all([ac.resume(),Promise.all(parts.map(p=>loadPart(job,p)))]),timer]);
+    let [,clips]=await Promise.race([Promise.all([ready,Promise.all(parts.map(p=>loadPart(job,p)))]),timer]);
     if(speaking!==job)return;
-    clearTimeout(job.timer);
+    clearTimeout(job.timer);clearTimeout(job.unlockTimer);
     // 用同一条音轨安排提示、例句和选项，避免多次播放产生空隙或重音。
     let hz=ac.sampleRate,segments=clips.map((b,i)=>b.length+Math.round((parts[i].gap||0)*hz));
     if(clips.length===1)job.mix=clips[0];
@@ -242,8 +275,10 @@ async function speakParts(button,parts,text){
     }
     playTrack(job);
   }catch(e){
-    clearTimeout(job.timer);job.ctl.abort();
-    if(speaking===job)fallbackSpeak(job);
+    clearTimeout(job.timer);clearTimeout(job.unlockTimer);job.ctl.abort();
+    if(speaking!==job)return;
+    if(ac&&ac.state==='suspended'&&job.auto)needGesture(job);
+    else fallbackSpeak(job);
   }
 }
 function speakCard(button,id,kind){
@@ -254,7 +289,7 @@ function speakCard(button,id,kind){
 function readQuestion(button){
   const q=current();if(!q||q.ans!==null)return;
   const {id,p,t,a}=q,[w,,m,,,,e,py]=words[id];
-  if(t===5)return speakCard(button,id,'w');
+  if(t===5)return speakParts(button,[{key:'p/13',gap:.25},{key:'w/'+id}],'听仔细了。'+w+'。');
   const parts=[],add=(key,gap=.13,option)=>parts.push({key,gap,option});
   const lead=['看图猜词。','第'+'一二三四五'[p]+'个字应该填什么呢？','哪个词最符合这个意思？','请把句子补完整。','试着把这些字拼成一个词。'][t];
   let text=lead+m+'。';
@@ -271,13 +306,50 @@ function readQuestion(button){
   }
   return speakParts(button,parts,text);
 }
+// 自动播放与手动播放共用一套控制。只在出现新题或提交完整答案时发起。
+let readOnClose=false,readOnVisible=false;
+function readSwitch(){
+  return `<button type="button" role="switch" data-auto-read aria-checked="${s.autoRead}" onclick="toggleAutoRead()">自动朗读<i aria-hidden="true"></i></button>`;
+}
+function readRail(percent){
+  return `<div class="readRail"><div class="progress"><i style="width:${percent}%"></i></div>${readSwitch()}</div>`;
+}
+function toggleAutoRead(){
+  s.autoRead=!s.autoRead;save();
+  document.querySelectorAll('[data-auto-read]').forEach(b=>b.setAttribute('aria-checked',String(s.autoRead)));
+  stopReading();
+  readOnClose=dialog.open&&s.autoRead;
+  if(s.autoRead&&!dialog.open)readCurrent();
+}
+function readCurrent(){
+  if(!s.autoRead||dialog.open)return;
+  if(document.hidden){readOnVisible=true;return}
+  const button=main.querySelector('[data-listen],[data-explain],[data-match-read]');
+  if(!button||speaking?.button===button)return;
+  if(page==='quiz'){
+    const q=current();if(!q)return;
+    if(q.ans===null)readQuestion(button);
+    else speakCard(button,q.id,'d');
+  }else if(page==='match')readPair(button);
+  if(speaking?.button===button)speaking.auto=true;
+}
+function needGesture(job){
+  if(speaking!==job)return;
+  stopReading();
+  const rail=main.querySelector('.readRail');
+  if(!job.auto||!rail){msg('请再点一下播放按钮');return}
+  rail.insertAdjacentHTML('afterbegin',`<button class="soft enableVoice" onclick="this.remove();readCurrent()">${ic(5)} 轻点播放</button>`);
+}
 window.addEventListener('pagehide',stopReading);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopReading()});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)stopReading();
+  else if(readOnVisible){readOnVisible=false;readCurrent()}
+});
 document.addEventListener('toggle',e=>{if(e.target.matches?.('details.story')&&!e.target.open&&e.target.contains(speaking?.button||null))stopReading()},true);
 
 function rain(n=38){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;for(let i=0;i<n;i++){let e=document.createElement('i');e.className='sprinkle';e.style.cssText=`left:${Math.random()*100}%;background:${pick(['#ec8760','#fac330','#39bc8f','#88dfff','#f09abe'],i)};animation-delay:${Math.random()*.4}s`;document.body.append(e);setTimeout(()=>e.remove(),2400)}}
 function head(){$('header').innerHTML=`<div><button class="brand" onclick="go('map')">${panda}成语奇游记</button><nav>${['冒险地图','成语图鉴','错题本','我的成就'].map((n,i)=>`<button onclick="go('${['map','book','review','awards'][i]}')" class="${page===['map','book','review','awards'][i]?'on':''}">${ic(i)}${n}${i===2&&errors().length?' '+errors().length:''}</button>`).join('')}</nav><div class="actions"><button onclick="go('awards')" class="pill">${star()} ${score()}</button><button aria-label="设置与存档" class="circle" onclick="settings()">${ic(4)}</button></div></div>`}
-function go(p){stopReading();;if(page==="match"){s.matchOpen=false;save()}dialog.close();page=p;head();if(p==='map')map();if(p==='book'||p==='review'){filter=-1;search='';subset='';limit=24;library()}if(p==='awards')awards();if(p==='quiz')quiz();scrollTo(0,0)}
+function go(p){stopReading();readOnClose=false;if(page==="match"){s.matchOpen=false;save()}dialog.close();page=p;head();if(p==='map')map();if(p==='book'||p==='review'){filter=-1;search='';subset='';limit=24;library()}if(p==='awards')awards();if(p==='quiz')quiz(true);scrollTo(0,0)}
 const mobile=()=>matchMedia('(max-width:760px)').matches&&!matchMedia('(orientation:landscape) and (max-height:550px)').matches;
 function choose(l){s.g=grade(l);s.l=l;save();map();let g=$('.grades .on');if(g)g.parentElement.scrollLeft=g.offsetLeft-110}
 function selectGrade(g){let ids=range(g===6?10:15).map(i=>g*15+i);choose(ids.find(i=>s.runs[i])??ids.find(i=>!s.stars[i])??ids[0])}
@@ -387,8 +459,13 @@ let [w,img,m,n,o,t,e,py]=words[id];
 return `<div class="detail"><div class="center"><h1>${w}</h1><button class="soft" aria-label="朗读成语" onclick="speakCard(this,${id},'w')">${ic(5)}</button><button class="plain" id="fav" aria-label="收藏" onclick="favorite(${id},this)">${s.fav[id]?'♥':'♡'}</button></div><div class="sound">${py}</div><div style="text-align:center"><small>${phrases.has(w)?'常用词语':'成语积累'} · ${grades[gof(id)]}</small></div>${pic(id)}
 <div class="info"><p><b>什么意思</b><span>${m}。</span></p><p><b>什么时候用</b><span>${t}。</span></p><p><b>举个例子</b><span>${e.replace(w,'<strong style="color:#117965">'+w+'</strong>')}</span></p><div class="pairs"><span>${pair(n,'近义词')}</span><span>${pair(o,'反义词')}</span></div></div>
 ${stories[w]? `<details class="story"><summary>📖　小墨故事屋　·　听听来历</summary><p>${stories[w]}</p><button class="soft" onclick="speakCard(this,${id},'s')">${ic(5)} 听故事</button></details>`:''}
-<button class="soft wide" onclick="speakCard(this,${id},'d')">${ic(5)}　听小墨讲解</button></div>`}
-dialog.addEventListener('close',()=>{stopReading();});
+<button class="soft wide" data-explain onclick="speakCard(this,${id},'d')">${ic(5)}　听小墨讲解</button></div>`}
+dialog.addEventListener('close',()=>{
+  // 从学习卡片直接开始闯关时，关闭事件可能晚于新题的播放。
+  if(dialog.open)return;
+  if(dialog.contains(speaking?.button||null))stopReading();
+  if(readOnClose){readOnClose=false;readCurrent()}
+});
 function favorite(id,b){if(s.fav[id])delete s.fav[id];else s.fav[id]=1;b.textContent=s.fav[id]?'♥':'♡';save();if(page==='book')tiles()}
 let deck=[];
 function showCard(id){stopReading();;
@@ -416,33 +493,34 @@ function runName(r){return r.l===-1?'错题复习':r.l===-2?'每日奇遇':grade
 function practice(ids,typ=-2){if(!ids.length&&!s.runs.review)return msg('还没有可练习的词语');active='review';s.runs.review??=newRun(-1,shuffle(ids).slice(0,8),typ);s.last=active;s.matchOpen=false;save();go('quiz')}
 function today(){return new Date().toLocaleDateString('sv-SE')}
 function daily(){active='daily';s.runs.daily??=newRun(-2,shuffle(range(s.g===6?80:120)).slice(0,5).map(i=>s.g*120+i));s.last=active;s.matchOpen=false;save();go('quiz')}
-function quiz(){
+function quiz(narrate=false){
 let r=s.runs[active];if(!r)return go('map');if(r.i===r.q.length)return result(r);
 let q=r.q[r.i],{id,t,a,p,sel,ans}=q,[w,img,m,n,o,sit,e,py]=words[id],right=ans===w,done=ans!==null;
 let prompt=['看图和提示，猜猜是哪个词？','少了哪个字？','这句话说的是哪个词？','把哪个词放进句子里？','按顺序点字，拼出词语','听读音，选出正确的词'][t];
-let pre=`<div class="page"><div class="row"><button class="plain" onclick="go('${r.l===-1?'review':'map'}')">‹ 暂停</button><b>${runName(r)}</b><span class="pill">${r.combo>=2?'🔥 '+r.combo+' 连对':'✓ '+r.good+' 题'}</span></div><div class="progress"><i style="width:${100*(r.i+Number(done))/r.q.length}%"></i></div>`;
+let pre=`<div class="page"><div class="row"><button class="plain" onclick="go('${r.l===-1?'review':'map'}')">‹ 暂停</button><b>${runName(r)}</b><span class="pill">${r.combo>=2?'🔥 '+r.combo+' 连对':'✓ '+r.good+' 题'}</span></div>${readRail(100*(r.i+Number(done))/r.q.length)}`;
 let next=`<button onclick="nextQ()" class="go wide" style="margin-top:16px">${r.i+1===r.q.length?'查看成绩':'下一题'}　➜</button>`;
-if(done){main.innerHTML=pre+`<div class="card"><div class="feedback ${right?'':'oops'}">${right?pick(['真棒，图鉴点亮了！','太厉害了，继续加油！','答对啦！','小墨为你鼓掌！'],r.good):'再学一次就会啦！你选了「'+ans+'」，已记入错题本。'}　${s.err[id]?.ok===2?'已掌握 ✓':s.err[id]?'复习 '+s.err[id].ok+'/2':''}</div>${detail(id)}${next}</div></div>`;return}
-let content=[()=>pic(id)+`<div class="ask">${m}</div>`,()=>pic(id)+`<div class="clue">${[...w].map((x,i)=>i===p?'<em>？</em>':x).join('')}</div><div>${m}</div>`,()=>`<div class="ask">${m}。</div>`,()=>`<div class="ask">${e.replace(w,'<span class="blank">　　　</span>')}</div><small>词义提示 · ${m}</small>`,()=>`<div class="ask">${m}</div><div class="clue">${times(a.length,i=>i<sel.length?a[sel[i]]:'＿')}</div>`,()=>`<button class="go" onclick="speakCard(this,${id},'w')">${ic(5)} 点我朗读</button><div class="ask">${py}</div>`][t]();
-main.innerHTML=pre+`<div class="card quiz"><div class="row"><span class="tag">第 ${r.i+1} / ${r.q.length} 题　${types[t]}</span><button class="soft" onclick="readQuestion(this)">${ic(5)} 听题</button></div><h2>${prompt}</h2>${content}
+if(done){main.innerHTML=pre+`<div class="card"><div class="feedback ${right?'':'oops'}">${right?pick(['真棒，图鉴点亮了！','太厉害了，继续加油！','答对啦！','小墨为你鼓掌！'],r.good):'再学一次就会啦！你选了「'+ans+'」，已记入错题本。'}　${s.err[id]?.ok===2?'已掌握 ✓':s.err[id]?'复习 '+s.err[id].ok+'/2':''}</div>${detail(id)}${next}</div></div>`;if(narrate)readCurrent();return}
+let content=[()=>pic(id)+`<div class="ask">${m}</div>`,()=>pic(id)+`<div class="clue">${[...w].map((x,i)=>i===p?'<em>？</em>':x).join('')}</div><div>${m}</div>`,()=>`<div class="ask">${m}。</div>`,()=>`<div class="ask">${e.replace(w,'<span class="blank">　　　</span>')}</div><small>词义提示 · ${m}</small>`,()=>`<div class="ask">${m}</div><div class="clue">${times(a.length,i=>i<sel.length?a[sel[i]]:'＿')}</div>`,()=>`<button class="go" onclick="speakCard(this,${id},'w')">${ic(5)} 听读音</button><div class="ask">${py}</div>`][t]();
+main.innerHTML=pre+`<div class="card quiz"><div class="row"><span class="tag">第 ${r.i+1} / ${r.q.length} 题　${types[t]}</span><button class="soft" data-listen onclick="readQuestion(this)">${ic(5)} 听题</button></div><h2>${prompt}</h2>${content}
 <div class="options" ${t===4?'style="grid-template-columns:repeat('+a.length+',1fr)"':''}>${a.map((x,i)=>`<button onclick="answer(${i})" ${sel.includes(i)?'disabled style="opacity:.35"':''}>${t===4?'':'<span>'+'ABCD'[i]+'</span>'}${x}</button>`).join('')}</div>
-<div class="center">${t===4?'<button class="plain" onclick="undo()">↶ 撤回</button>':''}<button class="plain" onclick="hint()">💡 小墨提示</button></div>${q.hint?`<div class="hint">${t===1?'要填的字读作 '+py.split(' ')[p]:'第一个字是「'+w[0]+'」'}　·　${sit}</div>`:''}</div><footer>选中即保存　·　答错也可以再练习</footer></div>`}
+<div class="center">${t===4?'<button class="plain" onclick="undo()">↶ 撤回</button>':''}<button class="plain" onclick="hint()">💡 小墨提示</button></div>${q.hint?`<div class="hint">${t===1?'要填的字读作 '+py.split(' ')[p]:'第一个字是「'+w[0]+'」'}　·　${sit}</div>`:''}</div><footer>选中即保存　·　答错也可以再练习</footer></div>`;
+if(narrate)readCurrent()}
 function current(){let r=s.runs[active];return r?.q[r.i]}
 function undo(){stopReading();current().sel.pop();save();quiz()}
 function hint(){stopReading();current().hint=true;save();quiz()}
 function answer(i){
-stopReading();;
 let r=s.runs[active],q=current();if(!q||q.ans!==null||i>=q.a.length||q.sel.includes(i))return;
+stopReading();
 let {id,t,p,a}=q,w=words[id][0];if(t===4){q.sel.push(i);if(q.sel.length<a.length){save();return quiz()}q.ans=q.sel.map(j=>a[j]).join('')}else q.ans=t===1?w.slice(0,p)+a[i]+w.slice(p+1):a[i];
 let ok=q.ans===w;s.total++;if(ok){r.good++;r.combo++;s.won[id]=1;s.top=Math.max(s.top,r.combo);r.max=Math.max(r.max,r.combo);if(s.err[id])s.err[id].ok=Math.min(2,s.err[id].ok+1)}else{r.combo=0;s.err[id]={t,n:(s.err[id]?.n||0)+1,ok:0}}
-save();head();quiz();scrollTo(0,0);audio(ok);if(ok&&r.combo%3===0)rain(20)}
+save();head();audio(ok);quiz(true);scrollTo(0,0);if(ok&&r.combo%3===0)rain(20)}
 function nextQ(){
-stopReading();;
 let r=s.runs[active];if(!r||current()?.ans==null)return;
+stopReading();
 r.i++;if(r.i===r.q.length){let n=Math.max(0,r.good-5);r.n=n;if(r.l>=0){let old=score();if(n)s.stars[r.l]=Math.max(n,s.stars[r.l]||0);r.gift=friends.filter((v,i)=>old<cost[i]&&score()>=cost[i]).join('、')}
 if(r.l===-2&&s.day!==today()){s.day=today();s.days++}
 if(n||r.l<0)rain()}
-save();head();quiz();scrollTo(0,0)}
+save();head();quiz(true);scrollTo(0,0)}
 function result(r){
 let missed=r.q.filter(q=>q.ans!==words[q.id][0]).map(q=>q.id),normal=r.l>=0;
 main.innerHTML=`<div class="page"><div class="card win"><span class="tag">${runName(r)}</span>${normal?stars(r.n):'<div class="big">🎉</div>'}<h1>${normal?(r.n===3?'满星过关！':r.n?'闯关成功！':'再练一轮就更棒了！'):'练习完成！'}</h1><p class="ask">答对 ${r.good} / ${r.q.length}　·　最高 ${r.max} 连对</p>${r.gift?'<p class="feedback">解锁新伙伴 · '+r.gift+'，去我的成就看看！</p>':''}${missed.length?'<p>点开再看一遍</p>'+missed.map(id=>`<button class="plain" onclick="deck=[${id}];showCard(${id})">${words[id][0]}</button>`).join(' '):'<p>全部答对，小墨送你一朵小红花 🌺</p>'}<div class="center" style="flex-wrap:wrap;margin:22px 0"><button class="plain" onclick="finish('home')">返回${r.l===-1?'错题本':'地图'}</button>${normal?`<button class="soft" onclick="finish('again')">再玩一次</button>`:''}${normal&&r.n&&r.l<99?'<button class="go" onclick="finish(\'next\')">下一关 ➜</button>':errors().length?'<button class="go" onclick="finish(\'review\')">去复习</button>':''}</div></div></div>`}
@@ -465,32 +543,44 @@ $('#tiles').innerHTML=deck.length?`<p style="margin-top:18px" class="mut">共 ${
 function awards(){
 main.innerHTML=`<div class="bar row"><h1>我的成就</h1><button class="primary" onclick="daily()">${s.runs.daily?'继续奇遇':s.day===today()?'再练 5 题':'每日奇遇 · 5 题'}</button></div><div class="grid">${[['通关',count(s.stars)+' / 100'],['星星',score()+' / 300'],['最高连对',s.top+' 题'],['奇遇足迹',s.days+' 天']].map(([t,x])=>`<div class="card"><small>${t}</small><h2>${x}</h2></div>`).join('')}</div><h2>我的伙伴</h2><p class="mut">攒星星，邀请新的伙伴一起旅行。每关保留最高星数。</p><div class="grid">${friends.map((name,i)=>`<button class="tile" ${score()<cost[i]?'disabled':''} onclick="s.pet=${i};save();awards();msg('${name}陪你一起出发！')"><span class="buddy">${icons[i]}</span>${name}<small>${s.pet===i?'正在同行 ✓':score()>=cost[i]?'邀请同行':'还差 '+(cost[i]-score())+' 星'}</small></button>`).join('')}</div><h2>探险足迹</h2><div class="panel">${grades.map((g,i)=>{let n=Object.keys(s.won).filter(id=>gof(+id)===i).length,k=i===6?80:120;return `<div class="row"><b>${g}</b><small>点亮 ${n} / ${k}</small></div><div class="progress"><i style="width:${100*n/k}%"></i></div>`}).join('')}</div>`}
 function playMatch(){
+stopReading();
 if(!s.match){let ids=[],bank=shuffle(range(s.g===6?80:120).map(i=>i+s.g*120));
 for(let id of bank){let w=words[id][0];if(w.length!==4||ids.some(i=>{let v=words[i][0];return words.some(([u])=>u===v.slice(0,2)+w.slice(2)||u===w.slice(0,2)+v.slice(2))}))continue;ids.push(id);if(ids.length===5)break}
 s.match={ids,right:shuffle(ids),done:[],left:null,wrong:0,g:s.g}}
-s.matchOpen=true;save();page='match';head();matchView();scrollTo(0,0)}
+s.matchOpen=true;save();page='match';head();matchView();scrollTo(0,0);readCurrent()}
+function pairButton(id,clue=false){
+  return `<div class="matchRead"><button class="soft" data-match-read="${id}" data-clue="${clue}" onclick="readPair(this)">${ic(5)} ${clue?'听词义':'听小墨讲解'}</button></div>`;
+}
+function readPair(button){
+  const id=Number(button.dataset.matchRead);
+  if(button.dataset.clue==='true')return speakParts(button,[{key:'m/'+id}],words[id][2]);
+  return speakCard(button,id,'d');
+}
 function matchView(){
 let {ids,right,done,left,wrong,g}=s.match;
-main.innerHTML=`<div class="page"><div class="row"><button class="plain" onclick="backMatch()">‹ 暂停</button><b>${grades[g]} · 成语连连看</b><span class="pill">${done.length} / 5</span></div><div class="progress"><i style="width:${done.length*20}%"></i></div><div class="card win">${done.length===5?`<div class="big">🎉</div><h1>${wrong===0?'完美配对！':'五对都找到了！'}</h1><p>累计完成 ${s.pairs||0} 轮连连看</p><div style="margin:16px 0">${done.map(id=>`<button class="plain" onclick="deck=s.match.done;showCard(${id})">${words[id][0]}</button>`).join(' ')}</div><div class="center"><button class="plain" onclick="backMatch()">返回地图</button><button class="go" onclick="s.match=null;playMatch()">再来一轮</button></div>`:`<h2>帮词语找到另一半</h2><p class="mut">点左边的开头，再点右边的结尾。</p><div class="matchboard">${times(ids.length,i=>[ids[i],right[i]].map((id,j)=>`<button id="half${j}_${id}" class="${!j&&id===left?'selected':''} ${done.includes(id)?'paired':''}" onclick="connect(${id},${j})" ${done.includes(id)?'disabled':''}>${words[id][0].slice(j*2,j*2+2)}${done.includes(id)?'✓':''}</button>`).join(''))}</div><div class="tipbox" id="tip">${left!==null?words[left][2]:done.length?'配对成功！继续找下一对吧。':'选中开头，小墨会给你词义提示。'}</div>`}</div></div>`}
+main.innerHTML=`<div class="page"><div class="row"><button class="plain" onclick="backMatch()">‹ 暂停</button><b>${grades[g]} · 成语连连看</b><span class="pill">${done.length} / 5</span></div>${readRail(done.length*20)}<div class="card win">${done.length===5?`<div class="big">🎉</div><h1>${wrong===0?'完美配对！':'五对都找到了！'}</h1><p>累计完成 ${s.pairs||0} 轮连连看</p>${pairButton(done[4])}<div style="margin:16px 0">${done.map(id=>`<button class="plain" onclick="deck=s.match.done;showCard(${id})">${words[id][0]}</button>`).join(' ')}</div><div class="center"><button class="plain" onclick="backMatch()">返回地图</button><button class="go" onclick="s.match=null;playMatch()">再来一轮</button></div>`:`<h2>帮词语找到另一半</h2><p class="mut">点左边的开头，再点右边的结尾。</p><div class="matchboard">${times(ids.length,i=>[ids[i],right[i]].map((id,j)=>`<button id="half${j}_${id}" class="${!j&&id===left?'selected':''} ${done.includes(id)?'paired':''}" onclick="connect(${id},${j})" ${done.includes(id)?'disabled':''}>${words[id][0].slice(j*2,j*2+2)}${done.includes(id)?'✓':''}</button>`).join(''))}</div><div class="tipbox" id="tip">${left!==null?words[left][2]+pairButton(left,true):done.length?'配对成功！继续找下一对吧。':'选中开头，小墨会给你词义提示。'}</div>`}</div></div>`}
 function backMatch(){s.matchOpen=false;if(s.match?.done.length===5)s.match=null;save();go('map')}
-function connect(id,j){let m=s.match;if(!j){m.left=id;save();return matchView()}
+function connect(id,j){let m=s.match;if(!j){stopReading();m.left=id;save();matchView();return readCurrent()}
 if(m.left===null)return msg('先点左边的两个字吧');
-let k=m.left;s.total++;
-if(k!==id){m.wrong++;s.err[k]={ok:0,t:4,n:(s.err[k]?.n||0)+1};save();head();audio(false);let b=$('#half1_'+id);b.classList.add('incorrect');setTimeout(()=>b.classList.remove('incorrect'),400);$('#tip').textContent='再试试！'+words[k][2]+'。';return}
+stopReading();let k=m.left;s.total++;
+if(k!==id){m.wrong++;s.err[k]={ok:0,t:4,n:(s.err[k]?.n||0)+1};save();head();audio(false);let b=$('#half1_'+id);b.classList.add('incorrect');setTimeout(()=>b.classList.remove('incorrect'),400);$('#tip').innerHTML='再试试！'+words[k][2]+'。'+pairButton(k);readCurrent();return}
 m.done.push(k);m.left=null;s.won[k]=1;if(s.err[k])s.err[k].ok=Math.min(2,s.err[k].ok+1);
 if(m.done.length===5){rain();s.pairs=(s.pairs||0)+1}
-save();head();matchView();audio(true);if($('#tip'))$('#tip').innerHTML=`<b>${words[k][0]}</b> · ${words[k][2]}　<button class="soft" onclick="deck=s.match.done;showCard(${k})">图解</button>`}
+save();head();matchView();audio(true);if($('#tip'))$('#tip').innerHTML=`<b>${words[k][0]}</b> · ${words[k][2]}　<button class="soft" onclick="deck=s.match.done;showCard(${k})">图解</button>${pairButton(k)}`;readCurrent()}
 
-function settings(){modal(`<div class="row"><h2>设置与存档</h2>${closeBtn}</div><p>每答一题都会保存在当前浏览器。连连看、拼字题每点一步也会保存。使用同一设备和浏览器打开这个网址，就能接着玩。进度不会自动同步到其他设备。请避免使用无痕窗口，清除浏览数据前先导出存档。</p><p>从旧版或其他设备接着玩，请先在原游戏中导出存档，再到这里导入。</p>
+function settings(){
+if(!dialog.open)readOnClose=!!main.querySelector('.enableVoice')||!!speaking?.auto&&speaking.button.dataset.play!=='paused';
+modal(`<div class="row"><h2>设置与存档</h2>${closeBtn}</div>
+<div class="voicePref">${readSwitch()}<small>出题时读题，答完听讲解。关掉后仍可点按钮听。</small></div><p>每答一题都会保存在当前浏览器。连连看、拼字题每点一步也会保存。使用同一设备和浏览器打开这个网址，就能接着玩。进度不会自动同步到其他设备。请避免使用无痕窗口，清除浏览数据前先导出存档。</p><p>从旧版或其他设备接着玩，请先在原游戏中导出存档，再到这里导入。</p>
 <div class="center" style="flex-wrap:wrap"><button class="primary" onclick="backup()">导出存档</button><button class="plain" onclick="$('#upload').click()">导入存档</button><input hidden id="upload" type="file" accept=".json" onchange="restore(this.files[0])"><button class="soft" onclick="s.sound=!s.sound;save();settings()">音效 ${s.sound?'开':'关'}</button></div>
 <p id="status" role="status" class="mut"></p><h3>怎么玩</h3><p>选年级、点关卡，跟小墨出发！每关答对 6、7、8 题，分别获得 1、2、3 颗星。关卡任选，重复挑战只更新最好成绩。答错后点开错题本复习。点「我的成就」可以更换伙伴，参加每日奇遇。</p>
-<p>电脑可按数字键 1 至 5 选答案，回车继续。点击听题、讲解或故事，可以暂停和继续。填空题的轻铃声代表要补的词。普通话配音按需加载，网络不佳时会尝试用设备语音朗读。</p>
+<p>电脑可按数字键 1 至 5 选答案，回车继续。朗读时可以暂停或继续。直接回到存档时，若浏览器限制出声，按一下「轻点播放」即可。填空题的轻铃声代表要补的词。普通话配音按需加载，网络不佳时会尝试用设备语音朗读。</p>
 <h3>题库说明</h3><p>主线收录 720 个小学常见成语和四字词语，另有 80 个拓展词。按学习难度和常见主题编排，年级供参考，各版教材会有差别。图解采用矢量场景和图形符号，近反义表达请结合例句理解。</p>
 <small>部分拼音参考 <a href="https://github.com/pwxcoo/chinese-xinhua" target="_blank" rel="noopener">chinese-xinhua</a>，拼音按本调标注。游戏无广告，学习记录保存在本机。</small>`)}
 function backup(){let a=document.createElement('a');a.download='成语奇游记-'+today()+'.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);$('#status').textContent='已发起下载，请保管好存档文件。'}
-async function restore(file){if(!file)return;try{if(file.size>3000000)throw Error();let x=JSON.parse(await file.text());if(!valid(x))throw Error();if(confirm('存档里点亮了 '+count(x.won)+' 个词语。导入会替换当前进度，确定继续吗？')){s=x;save();go('map');msg('存档已恢复')}}catch{$('#status').textContent='无法读取，请选择本游戏导出的完整存档。'}}
+async function restore(file){if(!file)return;try{if(file.size>3000000)throw Error();let x=JSON.parse(await file.text());if(!valid(x))throw Error();if(confirm('存档里点亮了 '+count(x.won)+' 个词语。导入会替换当前进度，确定继续吗？')){s={...defaults(),...x};save();go('map');msg('存档已恢复')}}catch{$('#status').textContent='无法读取，请选择本游戏导出的完整存档。'}}
 document.addEventListener('keydown',e=>{if(page!=='quiz'||dialog.open||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
-let q=current();if(!q)return;if(e.key==='Enter'&&q.ans!==null){e.preventDefault();nextQ()}else if(/^[1-5]$/.test(e.key)&&q.ans===null)answer(+e.key-1)});
+let q=current();if(!q)return;if(e.key==='Enter'&&q.ans!==null&&!e.target.closest('button')){e.preventDefault();nextQ()}else if(/^[1-5]$/.test(e.key)&&q.ans===null)answer(+e.key-1)});
 dialog.addEventListener('click',e=>{if(e.target===dialog&&e.clientX<dialog.getBoundingClientRect().left)dialog.close()});
 save();if(s.matchOpen&&s.match)playMatch();else if(s.last!==null&&s.runs[s.last])resume();else go('map');
 </script></body></html>
